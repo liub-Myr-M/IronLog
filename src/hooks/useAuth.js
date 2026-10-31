@@ -1,33 +1,36 @@
 import { useState, useEffect } from 'react';
-import api from '../api/api.js';
+import { auth, googleProvider } from '../firebase';
+import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 
 export const useAuth = () => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      setUser({ token });
-    }
-    setIsLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const login = async (credentials) => {
+  const loginWithGoogle = async () => {
     try {
-      const response = await api.post('/auth/login', credentials);
-      localStorage.setItem('token', response.data.token);
-      setUser(response.data.user);
-      return response.data;
+      const result = await signInWithPopup(auth, googleProvider);
+      return result.user;
     } catch (error) {
-      throw error.response?.data?.message || 'Помилка авторизації';
+      throw error.message || 'Помилка авторизації через Google';
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setUser(null);
+  const logout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Помилка при виході:", error);
+    }
   };
 
-  return { user, isLoading, login, logout };
+  return { user, isLoading, loginWithGoogle, logout };
 };

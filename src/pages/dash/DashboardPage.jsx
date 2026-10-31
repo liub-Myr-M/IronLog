@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import Sidebar from '../../components/Sidebar.jsx';
 import styles from './DashboardPage.module.css';
 import { useGetWorkouts } from '../../hooks/useWorkouts';
+import { useAuth } from '../../hooks/useAuth';
 import {
   LineChart,
   Line,
@@ -14,6 +15,7 @@ import {
 
 export default function DashboardPage() {
   const { data: workouts = [], isLoading, isError } = useGetWorkouts();
+  const { user } = useAuth();
 
   const totalTonnage = useMemo(() => {
     return workouts.reduce((sum, workout) => sum + (Number(workout.tonnage) || 0), 0);
@@ -36,15 +38,26 @@ export default function DashboardPage() {
       <Sidebar />
       <main className={styles.mainContent}>
         <header className={styles.header}>
-          <h1>Вітаємо, User!</h1>
+          {}
+          <h1>Вітаємо, {user?.displayName ? user.displayName.split(' ')[0] : 'Спортсмен'}!</h1>
+
           <div className={styles.userInfo}>
-            <div className={styles.userAvatar}>NS</div>
-            <div>Name Surname</div>
+            {}
+            {user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt="Avatar"
+                className={styles.userAvatar}
+                style={{ objectFit: 'cover', padding: 0 }}
+              />
+            ) : (
+              <div className={styles.userAvatar}>UN</div>
+            )}
+            <div>{user?.displayName || 'Анонімний користувач'}</div>
           </div>
         </header>
 
         <div className={styles.gridWidgets}>
-          {}
           <div className={styles.widget} style={{ gridColumn: '1 / 2' }}>
             <p className={styles.widgetTitle}>Динаміка тоннажу (кг)</p>
             <div
@@ -96,7 +109,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {}
           <div className={styles.widget} style={{ gridColumn: '2 / 3' }}>
             <p className={styles.widgetTitle}>Загальний тоннаж (кг)</p>
 
@@ -107,7 +119,6 @@ export default function DashboardPage() {
                 <div
                   style={{ fontSize: '3rem', fontWeight: 800, color: '#00ff00', margin: '1rem 0' }}
                 >
-                  {}
                   {totalTonnage.toLocaleString('uk-UA')}
                 </div>
                 <p style={{ color: '#a0a0a0' }}>Враховано всі тренування</p>

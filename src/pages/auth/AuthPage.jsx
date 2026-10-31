@@ -1,76 +1,64 @@
-import  { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import styles from './AuthPage.module.css';
 
 export default function AuthPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { loginWithGoogle } = useAuth();
 
-  const [email, setEmail] = useState('ivan@ironlog.com');
-  const [password, setPassword] = useState('123456');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleGoogleLogin = async () => {
     setError('');
     setIsSubmitting(true);
 
     try {
-
-
-      if (email && password) {
-        localStorage.setItem('token', 'mock-jwt-token-123');
-      } else {
-        throw new Error('Введіть email та пароль');
-      }
+      await loginWithGoogle();
 
       navigate('/dashboard');
     } catch (err) {
-      setError(err || 'Помилка авторизації. Перевірте дані.');
+      setError(err || 'Помилка авторизації через Google.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-      <div className={styles.container}>
-        <div className={styles.card}>
-          <h2 className={styles.heading}>Мій профіль</h2>
+    <div className={styles.container}>
+      <div className={styles.card}>
+        <h2 className={styles.heading}>Мій профіль</h2>
 
-          {}
-          {error && <p style={{ color: 'red', textAlign: 'center', marginBottom: '10px' }}>{error}</p>}
+        {error && (
+          <p style={{ color: 'red', textAlign: 'center', marginBottom: '10px' }}>{error}</p>
+        )}
 
-          <form onSubmit={handleLogin}>
-            <input
-                type="email"
-                placeholder="Email"
-                className={styles.input}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-            />
-            <input
-                type="password"
-                placeholder="Пароль"
-                className={styles.input}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-            />
-            <button type="submit" className={styles.btn} disabled={isSubmitting}>
-              {isSubmitting ? 'Завантаження...' : 'Вхід'}
-            </button>
-          </form>
+        {}
+        <button
+          onClick={handleGoogleLogin}
+          className={styles.btn}
+          disabled={isSubmitting}
+          style={{
+            backgroundColor: '#fff',
+            color: '#000',
+            fontWeight: 'bold',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+        >
+          {isSubmitting ? 'Завантаження...' : 'Увійти через Google'}
+        </button>
 
-          <p className={styles.footerText}>
-            Ще немає профілю?{' '}
-            <a href="#" className={styles.link}>
-              Реєстрація
-            </a>
-          </p>
-        </div>
+        <p className={styles.footerText}>
+          Вхід відбувається безпечно через{' '}
+          <a href="#" className={styles.link}>
+            Google
+          </a>
+        </p>
       </div>
+    </div>
   );
 }
