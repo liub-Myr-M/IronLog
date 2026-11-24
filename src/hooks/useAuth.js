@@ -2,11 +2,22 @@ import { useState, useEffect } from 'react';
 import { auth, googleProvider } from '../firebase';
 import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 
+const getMockUser = () => {
+  if (typeof window !== 'undefined' && window.__CYPRESS_MOCK_USER__) {
+    return window.__CYPRESS_MOCK_USER__;
+  }
+  return null;
+};
+
 export const useAuth = () => {
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState(getMockUser);
+  const [isLoading, setIsLoading] = useState(() => !getMockUser());
 
   useEffect(() => {
+    if (getMockUser()) {
+      return undefined;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setIsLoading(false);
@@ -28,7 +39,7 @@ export const useAuth = () => {
     try {
       await signOut(auth);
     } catch (error) {
-      console.error("Помилка при виході:", error);
+      console.error('Помилка при виході:', error);
     }
   };
 
