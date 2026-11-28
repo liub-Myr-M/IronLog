@@ -78,13 +78,13 @@ describe('IronLog — повний E2E сценарій з авторизова�
     cy.contains('Мирослав Тест').should('be.visible');
     cy.get('table tbody tr').should('have.length', 2);
 
-    const searchInput = cy.get('input[placeholder="Пошук вправи або тренування..."]');
+    cy.get('input[placeholder="Пошук вправи або тренування..."]').as('searchInput');
 
-    searchInput.clear().type('Жим');
+    cy.get('@searchInput').clear().type('Жим');
     cy.get('table tbody tr').should('have.length', 1);
     cy.contains('Тренування грудей').should('be.visible');
 
-    searchInput.clear().type('НеіснуючаВправа123');
+    cy.get('@searchInput').clear().type('НеіснуючаВправа123');
     cy.contains('За вашим запитом нічого не знайдено.').should('be.visible');
 
     cy.contains('button', 'Скинути').should('be.visible').click();
@@ -102,5 +102,101 @@ describe('IronLog — повний E2E сценарій з авторизова�
   it('JournalPage (/journal): перевіряє повідомлення про порожню базу', () => {
     visitWithAuth('/journal', []);
     cy.contains('Ще немає тренувань у базі даних.').should('be.visible');
+  });
+
+
+
+
+
+
+  it('Неавторизований стан: /dashboard та /journal показують фолбеки для анонімного користувача', () => {
+    cy.visit(`${baseUrl}/dashboard`);
+    cy.contains('Вітаємо, Спортсмен!').should('be.visible');
+    cy.contains('Анонімний користувач').should('be.visible');
+    cy.contains('UN').should('be.visible');
+    cy.contains('Додайте тренування для відображення графіка').should('be.visible');
+
+    cy.visit(`${baseUrl}/journal`);
+    cy.contains('Анонімний користувач').should('be.visible');
+    cy.contains('Ще немає тренувань у базі даних.').should('be.visible');
+  });
+
+  it('DashboardPage (/dashboard): перевіряє коректність підрахунку загального тоннажу', () => {
+    visitWithAuth('/dashboard');
+    cy.contains(/4[\s\u00a0,]?360/).should('be.visible');
+  });
+
+  it('Навігація: перехід між Dashboard та Journal для авторизованого користувача', () => {
+    visitWithAuth('/dashboard');
+
+    cy.contains('a, button', /Журнал/i).click();
+    cy.url().should('include', '/journal');
+    cy.contains('Твій Журнал').should('be.visible');
+
+    cy.contains('a, button', /Дашборд|Головна|Статистика/i).click();
+    cy.url().should('include', '/dashboard');
+  });
+
+  it('JournalPage (/journal): перевіряє вміст рядків таблиці та комбіновану фільтрацію', () => {
+    visitWithAuth('/journal');
+
+    cy.get('table tbody tr')
+      .first()
+      .within(() => {
+        cy.contains('Тренування грудей').should('be.visible');
+        cy.contains('Жим лежачи (80кг × 8 × 4 підх.)').should('be.visible');
+        cy.contains(/2[\s\u00a0]?560 кг/).should('be.visible');
+      });
+
+    cy.get('input[type="date"]').clear().type('2026-10-20');
+    cy.get('input[placeholder="Пошук вправи або тренування..."]').clear().type('Жим');
+    cy.contains('За вашим запитом нічого не знайдено.').should('be.visible');
+
+    cy.contains('button', 'Скинути').click();
+    cy.get('table tbody tr').should('have.length', 2);
+  });
+
+  it('Нормалізація даних: коректно рахує тоннаж і формує назву з __CYPRESS_MOCK_RAW_WORKOUTS__', () => {
+    cy.visit(`${baseUrl}/journal`, {
+      onBeforeLoad(win) {
+        win.__CYPRESS_MOCK_USER__ = mockUser;
+        win.__CYPRESS_MOCK_RAW_WORKOUTS__ = [
+          {
+            id: 'raw-1',
+            dateTimestamp: new Date('2026-10-25T10:00:00.000Z').getTime(),
+            exercises: [
+              {
+                name: 'Присідання',
+                sets: [
+                  { weight: 100, reps: 5 },
+                  { weight: 100, reps: 5 },
+                ],
+              },
+            ],
+          },
+        ];
+      },
+    });
+
+    cy.get('table tbody tr')
+      .should('have.length', 1)
+      .first()
+      .within(() => {
+        cy.contains('Тренування: Присідання').should('be.visible');
+        cy.contains('Присідання (100кг × 5 × 2 підх.)').should('be.visible');
+        cy.contains(/1[\s\u00a0]?000 кг/).should('be.visible');
+      });
+  });
+
+  it('Адаптивність: коректне відображення головної та журналу на мобільному екрані', () => {
+    cy.viewport('iphone-x');
+
+    cy.visit(`${baseUrl}/`);
+    cy.contains('Iron Log').should('be.visible');
+    cy.contains('button', 'Мій профіль').should('be.visible');
+
+    visitWithAuth('/journal');
+    cy.contains('Твій Журнал').should('be.visible');
+    cy.get('table tbody tr').should('have.length', 2);
   });
 });
